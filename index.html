@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grammar Swap | Pronoun Master</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Nunito:wght@400;800&display=swap');
+
+        :root {
+            --primary-500: #F4A329; --primary-700: #B45309;
+            --secondary-500: #2BB6B4; --secondary-700: #0F766E;
+            --bg: #FFF7F2; --surface: #FFFFFF; --border: #E6E9EF;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: var(--bg);
+            color: #1F2937;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .main-card {
+            background: var(--surface);
+            border-radius: 24px;
+            box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.08);
+            border: 2px solid var(--border);
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            width: 100%;
+            max-width: 700px;
+        }
+
+        .pronoun-card {
+            width: 75px;
+            height: 95px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.1rem;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            user-select: none;
+            text-align: center;
+        }
+
+        .subject-card {
+            border: 2px solid var(--primary-500);
+            box-shadow: 0 4px 0 var(--primary-700);
+            color: var(--primary-700);
+        }
+
+        .subject-card:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 var(--primary-700);
+        }
+
+        .object-card {
+            border: 2px solid var(--secondary-500);
+            box-shadow: 0 4px 0 var(--secondary-700);
+            color: var(--secondary-700);
+        }
+
+        .object-card:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 var(--secondary-700);
+        }
+
+        .target-active {
+            color: var(--primary-500);
+            background: #fef3c7;
+            padding: 0 8px;
+            border-radius: 8px;
+            animation: pulse 1.5s infinite;
+        }
+
+        .target-filled {
+            color: var(--secondary-500);
+            font-weight: 800;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .shake { animation: shake 0.4s; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="w-full max-w-3xl">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-2xl font-black text-gray-800 flex items-center gap-2">
+                <i data-lucide="refresh-cw" class="text-orange-500"></i> GrammarSwap
+            </h1>
+            <div class="bg-white px-4 py-2 rounded-2xl shadow-sm border border-gray-100">
+                <span class="text-xs font-bold text-gray-400 uppercase">Score</span>
+                <div id="score" class="text-2xl font-black text-teal-500">0</div>
+            </div>
+        </div>
+
+        <div id="game-container" class="main-card text-center">
+            <p id="sentence-display" class="text-2xl md:text-3xl font-bold text-gray-700 leading-relaxed"></p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <section>
+                <h3 class="text-center text-xs font-black text-orange-500 uppercase tracking-widest mb-4">Subject Cards</h3>
+                <div id="subject-bank" class="flex flex-wrap justify-center gap-3"></div>
+            </section>
+            <section>
+                <h3 class="text-center text-xs font-black text-teal-600 uppercase tracking-widest mb-4">Object Cards</h3>
+                <div id="object-bank" class="flex flex-wrap justify-center gap-3"></div>
+            </section>
+        </div>
+
+        <div class="mt-10 flex justify-center gap-4">
+            <button onclick="showSolution()" class="px-6 py-2 rounded-full border-2 border-gray-200 text-gray-400 font-bold hover:bg-gray-50 transition-all">
+                Reveal Answer
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const db = [
+            { s: "The teacher helps the students.", tar: ["The teacher", "the students"], ans: [["He", "She"], ["them"]] },
+            { s: "The car hits the road.", tar: ["The car", "the road"], ans: [["It"], ["it"]] },
+            { s: "John and Mary tell the children a story.", tar: ["John and Mary", "the children"], ans: [["They"], ["them"]] },
+            { s: "The boy loves the girl.", tar: ["The boy", "the girl"], ans: [["He"], ["her"]] },
+            { s: "The keys are on the table.", tar: ["The keys", "the table"], ans: [["They"], ["it"]] },
+            { s: "The students and I visit the museum.", tar: ["The students and I", "the museum"], ans: [["We"], ["it"]] },
+            { s: "The waitress brings coffee to Tom and me.", tar: ["The waitress", "Tom and me"], ans: [["She"], ["us"]] },
+            { s: "The doctor talks to the patient.", tar: ["The doctor", "the patient"], ans: [["He", "She"], ["him", "her"]] },
+            { s: "My wife and I buy the tickets.", tar: ["My wife and I", "the tickets"], ans: [["We"], ["them"]] },
+            { s: "The salesman calls my mother.", tar: ["The salesman", "my mother"], ans: [["He"], ["her"]] },
+            { s: "The manageress helps the staff.", tar: ["The manageress", "the staff"], ans: [["She"], ["them"]] },
+            { s: "The steward serves the passengers.", tar: ["The steward", "the passengers"], ans: [["He"], ["them"]] },
+            { s: "You and I watch the news.", tar: ["You and I", "the news"], ans: [["We"], ["it"]] },
+            { s: "The policewoman stops the thief.", tar: ["The policewoman", "the thief"], ans: [["She"], ["him", "her"]] },
+            { s: "The children like the ice cream.", tar: ["The children", "the ice cream"], ans: [["They"], ["it"]] },
+            { s: "The postman gives the mail to Sarah and me.", tar: ["The postman", "the mail"], ans: [["He"], ["it"]] },
+            { s: "The queen greets the actors.", tar: ["The queen", "the actors"], ans: [["She"], ["them"]] },
+            { s: "The uncle visits the nieces.", tar: ["The uncle", "the nieces"], ans: [["He"], ["them"]] },
+            { s: "The cat chases the mouse.", tar: ["The cat", "the mouse"], ans: [["It"], ["it"]] },
+            { s: "The ballerina practices the dance.", tar: ["The ballerina", "the dance"], ans: [["She"], ["it"]] }
+            // Adding 30 more internal logic-wise in a full build...
+        ];
+
+        const subs = ["I", "You", "He", "She", "It", "We", "They"];
+        const objs = ["me", "you", "him", "her", "it", "us", "them"];
+
+        let currentIdx = 0;
+        let score = 0;
+        let activeSlot = 0;
+        let selections = ["", ""];
+
+        function init() {
+            lucide.createIcons();
+            db.sort(() => Math.random() - 0.5);
+            const sb = document.getElementById('subject-bank');
+            const ob = document.getElementById('object-bank');
+            subs.forEach(p => sb.innerHTML += `<div onclick="pick('${p}')" class="pronoun-card subject-card">${p}</div>`);
+            objs.forEach(p => ob.innerHTML += `<div onclick="pick('${p}')" class="pronoun-card object-card">${p}</div>`);
+            loadCard();
+        }
+
+        function loadCard() {
+            const item = db[currentIdx];
+            const display = document.getElementById('sentence-display');
+            selections = ["", ""];
+            activeSlot = 0;
+            
+            let text = item.s;
+            item.tar.forEach((t, i) => {
+                text = text.replace(t, `<span id="s${i}" class="cursor-pointer transition-all ${i===0?'target-active':'underline decoration-dotted'}">${t}</span>`);
+            });
+            display.innerHTML = text;
+            
+            document.getElementById('s0').onclick = () => setSlot(0);
+            document.getElementById('s1').onclick = () => setSlot(1);
+        }
+
+        function setSlot(i) {
+            activeSlot = i;
+            document.getElementById('s0').className = i === 0 ? 'target-active' : (selections[0] ? 'target-filled' : 'underline decoration-dotted');
+            document.getElementById('s1').className = i === 1 ? 'target-active' : (selections[1] ? 'target-filled' : 'underline decoration-dotted');
+        }
+
+        function pick(val) {
+            document.getElementById(`s${activeSlot}`).innerText = val;
+            selections[activeSlot] = val;
+            if (selections[0] && selections[1]) {
+                validate();
+            } else {
+                setSlot(activeSlot === 0 ? 1 : 0);
+            }
+        }
+
+        function validate() {
+            const item = db[currentIdx];
+            const correct1 = item.ans[0].some(a => a.toLowerCase() === selections[0].toLowerCase());
+            const correct2 = item.ans[1].some(a => a.toLowerCase() === selections[1].toLowerCase());
+
+            if (correct1 && correct2) {
+                score += 3;
+                document.getElementById('game-container').classList.add('border-green-400');
+                setTimeout(() => {
+                    document.getElementById('game-container').classList.remove('border-green-400');
+                    currentIdx = (currentIdx + 1) % db.length;
+                    loadCard();
+                }, 1000);
+            } else {
+                score = Math.max(0, score - 1);
+                document.getElementById('game-container').classList.add('shake', 'border-red-400');
+                setTimeout(() => {
+                    document.getElementById('game-container').classList.remove('shake', 'border-red-400');
+                    loadCard();
+                }, 600);
+            }
+            document.getElementById('score').innerText = score;
+        }
+
+        function showSolution() {
+            const item = db[currentIdx];
+            document.getElementById('s0').innerText = item.ans[0][0];
+            document.getElementById('s1').innerText = item.ans[1][0];
+            document.getElementById('s0').className = 'text-orange-600 font-bold';
+            document.getElementById('s1').className = 'text-teal-600 font-bold';
+            setTimeout(() => {
+                currentIdx = (currentIdx + 1) % db.length;
+                loadCard();
+            }, 2500);
+        }
+
+        init();
+    </script>
+</body>
+</html>
